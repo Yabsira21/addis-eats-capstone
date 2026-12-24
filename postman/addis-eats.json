@@ -1,0 +1,106 @@
+{
+  "info": {
+    "name": "Addis Eats API — Capstone Contract",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Healthcheck",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('under 50ms', () => pm.expect(pm.response.responseTime).to.be.below(50));"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{base_url}}/v1/healthcheck" }
+    },
+    {
+      "name": "Login Customer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const d = pm.response.json().data;",
+              "pm.environment.set('customer_token', d.access_token);",
+              "pm.environment.set('refresh_token', d.refresh_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"phone\":\"0911223344\",\"password\":\"{{demo_password}}\"}" },
+        "url": "{{base_url}}/v1/auth/login"
+      }
+    },
+    {
+      "name": "List Dishes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('under 50ms', () => pm.expect(pm.response.responseTime).to.be.below(50));"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{base_url}}/v1/dishes" }
+    },
+    {
+      "name": "Place Order",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.environment.set('order_id', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"area\":\"Bole\",\"items\":[{\"dish_id\":\"{{dish_id}}\",\"quantity\":2}]}" },
+        "url": "{{base_url}}/v1/orders"
+      }
+    },
+    {
+      "name": "Cancel Order (Customer)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('cancelled', () => pm.expect(pm.response.json().data.status).to.eql('cancelled'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"cancelled\"}" },
+        "url": "{{base_url}}/v1/orders/{{order_id}}"
+      }
+    }
+  ]
+}

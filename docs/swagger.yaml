@@ -1,0 +1,845 @@
+basePath: /v1
+definitions:
+  complaint.Category:
+    enum:
+    - late_delivery
+    - wrong_item
+    - missing_item
+    - food_quality
+    - payment_issue
+    - courier_behavior
+    - other
+    - uncategorised
+    type: string
+    x-enum-varnames:
+    - CategoryLateDelivery
+    - CategoryWrongItem
+    - CategoryMissingItem
+    - CategoryFoodQuality
+    - CategoryPaymentIssue
+    - CategoryCourierBehavior
+    - CategoryOther
+    - CategoryUncategorised
+  complaint.Complaint:
+    properties:
+      category:
+        $ref: '#/definitions/complaint.Category'
+      created_at:
+        type: string
+      id:
+        type: string
+      order_id:
+        type: string
+      text:
+        type: string
+      user_id:
+        type: string
+    type: object
+  main.ComplaintResponse:
+    properties:
+      data:
+        $ref: '#/definitions/complaint.Complaint'
+    type: object
+  main.DishListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/menu.Dish'
+        type: array
+      meta:
+        $ref: '#/definitions/main.pageMeta'
+    type: object
+  main.DishResponse:
+    properties:
+      data:
+        $ref: '#/definitions/menu.Dish'
+    type: object
+  main.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/main.errorBody'
+    type: object
+  main.HealthResponse:
+    properties:
+      data:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  main.MetricsResponse:
+    properties:
+      data:
+        $ref: '#/definitions/metrics.Snapshot'
+    type: object
+  main.OrderListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/order.Order'
+        type: array
+      meta:
+        $ref: '#/definitions/main.pageMeta'
+    type: object
+  main.OrderResponse:
+    properties:
+      data:
+        $ref: '#/definitions/order.Order'
+    type: object
+  main.StreamTicketResponse:
+    properties:
+      data:
+        additionalProperties: {}
+        type: object
+    type: object
+  main.TokenResponse:
+    properties:
+      data:
+        additionalProperties: {}
+        type: object
+    type: object
+  main.createComplaintRequest:
+    properties:
+      order_id:
+        type: string
+      text:
+        type: string
+    type: object
+  main.createDishRequest:
+    properties:
+      is_fasting:
+        type: boolean
+      name:
+        type: string
+      price_santim:
+        type: integer
+    type: object
+  main.createOrderRequest:
+    properties:
+      area:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/main.orderItemInput'
+        type: array
+    type: object
+  main.errorBody:
+    properties:
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      message:
+        type: string
+    type: object
+  main.loginRequest:
+    properties:
+      password:
+        type: string
+      phone:
+        type: string
+    type: object
+  main.orderItemInput:
+    properties:
+      dish_id:
+        type: string
+      quantity:
+        type: integer
+    type: object
+  main.pageMeta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  main.refreshRequest:
+    properties:
+      refresh_token:
+        type: string
+    type: object
+  main.updateDishRequest:
+    properties:
+      is_available:
+        type: boolean
+      is_fasting:
+        type: boolean
+      name:
+        type: string
+      price_santim:
+        type: integer
+    type: object
+  main.updateOrderRequest:
+    properties:
+      status:
+        type: string
+    type: object
+  menu.Dish:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      is_available:
+        type: boolean
+      is_fasting:
+        type: boolean
+      name:
+        type: string
+      price_santim:
+        type: integer
+      restaurant_id:
+        type: string
+    type: object
+  metrics.Snapshot:
+    properties:
+      ai_tokens_total:
+        type: integer
+      jobs_failed:
+        type: integer
+      jobs_queued:
+        type: integer
+      open_connections:
+        type: integer
+      requests_total:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+    type: object
+  order.Order:
+    properties:
+      area:
+        type: string
+      courier_id:
+        type: string
+      created_at:
+        type: string
+      delivery_santim:
+        type: integer
+      id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/order.OrderItem'
+        type: array
+      restaurant_id:
+        type: string
+      service_santim:
+        type: integer
+      status:
+        $ref: '#/definitions/order.Status'
+      subtotal_santim:
+        type: integer
+      total_santim:
+        type: integer
+      user_id:
+        type: string
+    type: object
+  order.OrderItem:
+    properties:
+      dish_id:
+        type: string
+      order_id:
+        type: string
+      quantity:
+        type: integer
+      unit_santim:
+        type: integer
+    type: object
+  order.Status:
+    enum:
+    - pending
+    - accepted
+    - rejected
+    - preparing
+    - on_the_way
+    - delivered
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - Pending
+    - Accepted
+    - Rejected
+    - Preparing
+    - OnTheWay
+    - Delivered
+    - Cancelled
+info:
+  contact: {}
+  description: Food-delivery REST API for Addis Ababa serving customers, couriers,
+    restaurants, and operators.
+  title: Addis Eats API
+  version: 1.0.0
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Validates Ethiopian mobile number and password, returning a 15m
+        JWT and 7d single-use refresh token.
+      parameters:
+      - description: Credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.TokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Authenticate user
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Atomically consumes a refresh token and issues a new access + refresh
+        token pair.
+      parameters:
+      - description: Refresh token
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.refreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.TokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Refresh token pair
+      tags:
+      - auth
+  /complaints:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Complaint payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.createComplaintRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.ComplaintResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: File a complaint
+      tags:
+      - complaints
+  /dishes:
+    get:
+      parameters:
+      - description: Search dish name
+        in: query
+        name: q
+        type: string
+      - description: Filter by restaurant ID
+        in: query
+        name: restaurant_id
+        type: string
+      - description: Filter by fasting flag
+        in: query
+        name: fasting
+        type: boolean
+      - description: 'Sort: price_asc, price_desc, name'
+        in: query
+        name: sort
+        type: string
+      - description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.DishListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: List dishes
+      tags:
+      - dishes
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Dish payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.createDishRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.DishResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Create a dish
+      tags:
+      - dishes
+  /dishes/{id}:
+    get:
+      parameters:
+      - description: Dish ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.DishResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Get a dish
+      tags:
+      - dishes
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Dish ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.updateDishRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.DishResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Update a dish
+      tags:
+      - dishes
+  /dishes/{id}/image:
+    get:
+      parameters:
+      - description: Dish ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - image/jpeg
+      - image/png
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Get dish image
+      tags:
+      - dishes
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Dish ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Dish image (JPEG, PNG, or WebP, max 5 MiB)
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.DishResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Upload dish image
+      tags:
+      - dishes
+  /healthcheck:
+    get:
+      description: Returns API readiness status, environment, and version.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.HealthResponse'
+      summary: Healthcheck
+      tags:
+      - system
+  /metrics:
+    get:
+      description: Returns in-memory request, job, connection, and AI token counters.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.MetricsResponse'
+      summary: Operational metrics
+      tags:
+      - system
+  /orders:
+    get:
+      parameters:
+      - description: Filter by order status
+        in: query
+        name: status
+        type: string
+      - description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.OrderListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: List orders
+      tags:
+      - orders
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Order payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.createOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.OrderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Place an order
+      tags:
+      - orders
+  /orders/{id}:
+    get:
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.OrderResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Get an order
+      tags:
+      - orders
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.updateOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.OrderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Update order status
+      tags:
+      - orders
+  /orders/{id}/stream:
+    get:
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Single-use stream ticket
+        in: query
+        name: ticket
+        required: true
+        type: string
+      responses:
+        "101":
+          description: Switching Protocols
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Stream order status
+      tags:
+      - stream
+  /stream/ticket:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.StreamTicketResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - bearerAuth: []
+      summary: Issue WebSocket stream ticket
+      tags:
+      - stream
+securityDefinitions:
+  bearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

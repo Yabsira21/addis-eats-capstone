@@ -1,0 +1,22 @@
+# Binaries and build outputs
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+addis-eats-api
+
+# Test and coverage files
+*.test
+*.out
+coverage.txt
+
+# Environment and local uploads
+.env
+uploads/
+tmp/
+
+# IDE
+.vscode/
+.idea/

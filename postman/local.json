@@ -1,0 +1,14 @@
+{
+  "id": "addis-eats-local",
+  "name": "Addis Eats Local",
+  "values": [
+    { "key": "base_url", "value": "http://localhost:8080", "enabled": true },
+    { "key": "demo_password", "value": "addis-eats-demo-pass", "enabled": true },
+    { "key": "customer_token", "value": "", "enabled": true },
+    { "key": "restaurant_token", "value": "", "enabled": true },
+    { "key": "courier_token", "value": "", "enabled": true },
+    { "key": "refresh_token", "value": "", "enabled": true },
+    { "key": "order_id", "value": "", "enabled": true },
+    { "key": "dish_id", "value": "d-kategna-1", "enabled": true }
+  ]
+}
