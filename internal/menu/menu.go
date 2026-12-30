@@ -142,15 +142,22 @@ func (s *MemoryStore) Update(_ context.Context, d Dish) error {
 	return nil
 }
 
-// Seed populates initial Ethiopian dishes for Kategna and Yod Abyssinia.
+// Seed populates 12 initial Ethiopian dishes for Kategna and Yod Abyssinia.
 func Seed(ctx context.Context, s Store) error {
 	now := time.Now().UTC()
 	items := []Dish{
 		{ID: "d-kategna-1", RestaurantID: "u-kategna", Name: "Doro Wat", PriceSantim: 32000, IsFasting: false, IsAvailable: true, CreatedAt: now},
 		{ID: "d-kategna-2", RestaurantID: "u-kategna", Name: "Beyaynetu", PriceSantim: 22000, IsFasting: true, IsAvailable: true, CreatedAt: now},
 		{ID: "d-kategna-3", RestaurantID: "u-kategna", Name: "Shiro Tegamino", PriceSantim: 18500, IsFasting: true, IsAvailable: true, CreatedAt: now},
+		{ID: "d-kategna-4", RestaurantID: "u-kategna", Name: "Special Tibs", PriceSantim: 35000, IsFasting: false, IsAvailable: true, CreatedAt: now},
+		{ID: "d-kategna-5", RestaurantID: "u-kategna", Name: "Kik Alicha", PriceSantim: 16500, IsFasting: true, IsAvailable: true, CreatedAt: now},
+		{ID: "d-kategna-6", RestaurantID: "u-kategna", Name: "Firfir", PriceSantim: 19000, IsFasting: false, IsAvailable: true, CreatedAt: now},
 		{ID: "d-yod-1", RestaurantID: "u-yod", Name: "Kitfo Special", PriceSantim: 38000, IsFasting: false, IsAvailable: true, CreatedAt: now},
 		{ID: "d-yod-2", RestaurantID: "u-yod", Name: "Misir Wat", PriceSantim: 17500, IsFasting: true, IsAvailable: true, CreatedAt: now},
+		{ID: "d-yod-3", RestaurantID: "u-yod", Name: "Gored Gored", PriceSantim: 41000, IsFasting: false, IsAvailable: true, CreatedAt: now},
+		{ID: "d-yod-4", RestaurantID: "u-yod", Name: "Azifa Salad", PriceSantim: 15000, IsFasting: true, IsAvailable: true, CreatedAt: now},
+		{ID: "d-yod-5", RestaurantID: "u-yod", Name: "Bozena Shiro", PriceSantim: 24500, IsFasting: false, IsAvailable: true, CreatedAt: now},
+		{ID: "d-yod-6", RestaurantID: "u-yod", Name: "Gomen Besiga", PriceSantim: 29000, IsFasting: false, IsAvailable: true, CreatedAt: now},
 	}
 	for _, d := range items {
 		if err := s.Create(ctx, d); err != nil {

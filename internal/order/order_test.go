@@ -1,33 +1,107 @@
 package order
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/addis-eats/addis-eats-capstone/internal/delivery"
 	"github.com/addis-eats/addis-eats-capstone/internal/user"
 )
 
-func TestNewOrderTotalsAndSnapshot(t *testing.T) {
-	items := []OrderItem{
-		{DishID: "d-1", Quantity: 2, UnitSantim: 15000}, // 30000
+func TestNewOrderTotalsTable(t *testing.T) {
+	cases := []struct {
+		name         string
+		area         string
+		items        []OrderItem
+		wantSubtotal int
+		wantDelivery int
+		wantService  int
+		wantTotal    int
+	}{
+		{
+			name:         "bole_below_threshold",
+			area:         "Bole",
+			items:        []OrderItem{{DishID: "d-1", Quantity: 2, UnitSantim: 15000}},
+			wantSubtotal: 30000,
+			wantDelivery: 4500,
+			wantService:  1500,
+			wantTotal:    36000,
+		},
+		{
+			name:         "kirkos_free_delivery_at_threshold",
+			area:         "Kirkos",
+			items:        []OrderItem{{DishID: "d-1", Quantity: 2, UnitSantim: 25000}},
+			wantSubtotal: 50000,
+			wantDelivery: 0,
+			wantService:  2500,
+			wantTotal:    52500,
+		},
+		{
+			name:         "yeka_truncates_service_fee",
+			area:         "Yeka",
+			items:        []OrderItem{{DishID: "d-1", Quantity: 1, UnitSantim: 1235}},
+			wantSubtotal: 1235,
+			wantDelivery: 5000,
+			wantService:  61, // (1235 * 5) / 100 = 6175 / 100 = 61 (truncated)
+			wantTotal:    6296,
+		},
+		{
+			name:         "akaki_kality_higher_fee",
+			area:         "Akaki Kality",
+			items:        []OrderItem{{DishID: "d-1", Quantity: 1, UnitSantim: 20000}},
+			wantSubtotal: 20000,
+			wantDelivery: 7000,
+			wantService:  1000,
+			wantTotal:    28000,
+		},
 	}
-	o, err := NewOrder("u-1", "r-1", "Bole", items)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			o, err := NewOrder("u-1", "r-1", tc.area, tc.items)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if o.SubtotalSantim != tc.wantSubtotal {
+				t.Errorf("subtotal = %d, want %d", o.SubtotalSantim, tc.wantSubtotal)
+			}
+			if o.DeliverySantim != tc.wantDelivery {
+				t.Errorf("delivery = %d, want %d", o.DeliverySantim, tc.wantDelivery)
+			}
+			if o.ServiceSantim != tc.wantService {
+				t.Errorf("service = %d, want %d", o.ServiceSantim, tc.wantService)
+			}
+			if o.TotalSantim != tc.wantTotal {
+				t.Errorf("total = %d, want %d", o.TotalSantim, tc.wantTotal)
+			}
+			if o.Items[0].OrderID != o.ID {
+				t.Errorf("item OrderID %q != order ID %q", o.Items[0].OrderID, o.ID)
+			}
+		})
 	}
-	if o.SubtotalSantim != 30000 {
-		t.Fatalf("got subtotal %d, want 30000", o.SubtotalSantim)
+}
+
+func TestNewOrderValidationBranches(t *testing.T) {
+	cases := []struct {
+		name    string
+		area    string
+		items   []OrderItem
+		wantErr error
+	}{
+		{"empty_items", "Bole", nil, ErrEmptyItems},
+		{"unserved_area", "Adama", []OrderItem{{DishID: "d-1", Quantity: 1, UnitSantim: 1000}}, delivery.ErrUnservedArea},
+		{"zero_quantity", "Bole", []OrderItem{{DishID: "d-1", Quantity: 0, UnitSantim: 1000}}, ErrInvalidItem},
+		{"empty_dish_id", "Bole", []OrderItem{{DishID: "", Quantity: 1, UnitSantim: 1000}}, ErrInvalidItem},
+		{"zero_unit_price", "Bole", []OrderItem{{DishID: "d-1", Quantity: 1, UnitSantim: 0}}, ErrInvalidItem},
 	}
-	if o.DeliverySantim != 4500 {
-		t.Fatalf("got delivery %d, want 4500", o.DeliverySantim)
-	}
-	if o.ServiceSantim != 1500 {
-		t.Fatalf("got service %d, want 1500", o.ServiceSantim)
-	}
-	if o.TotalSantim != 36000 {
-		t.Fatalf("got total %d, want 36000", o.TotalSantim)
-	}
-	if o.Items[0].OrderID != o.ID {
-		t.Fatalf("order item OrderID %q != order ID %q", o.Items[0].OrderID, o.ID)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := NewOrder("u-1", "r-1", tc.area, tc.items)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("got err %v, want %v", err, tc.wantErr)
+			}
+		})
 	}
 }
 

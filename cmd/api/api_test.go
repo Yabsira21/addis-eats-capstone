@@ -11,6 +11,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
@@ -248,4 +249,73 @@ func TestConcurrentReadsRaceSafe(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestScopedOrderListThreeRoles(t *testing.T) {
+	_, h := newTestApp(t)
+	almazTok, _ := loginAs(t, h, "0911223344")   // customer: sees o-demo-1 (total 1)
+	kategnaTok, _ := loginAs(t, h, "0944556677") // restaurant: sees o-demo-1 + o-demo-2 (total 2)
+	dawitTok, _ := loginAs(t, h, "0933445566")   // courier: sees o-demo-2 (total 1)
+	abebeTok, _ := loginAs(t, h, "0922334455")   // customer: sees o-demo-2 (total 1)
+
+	cases := []struct {
+		name      string
+		token     string
+		wantTotal int
+		wantID    string
+	}{
+		{"customer_almaz", almazTok, 1, "o-demo-1"},
+		{"restaurant_kategna", kategnaTok, 2, "o-demo-1"},
+		{"courier_dawit", dawitTok, 1, "o-demo-2"},
+		{"customer_abebe", abebeTok, 1, "o-demo-2"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rr := doJSON(t, h, http.MethodGet, "/v1/orders", tc.token, nil)
+			if rr.Code != http.StatusOK {
+				t.Fatalf("GET /v1/orders = %d", rr.Code)
+			}
+			var env struct {
+				Data []struct {
+					ID string `json:"id"`
+				} `json:"data"`
+				Meta struct {
+					Total int `json:"total"`
+				} `json:"meta"`
+			}
+			if err := json.Unmarshal(rr.Body.Bytes(), &env); err != nil {
+				t.Fatal(err)
+			}
+			if env.Meta.Total != tc.wantTotal {
+				t.Fatalf("meta.total = %d, want %d", env.Meta.Total, tc.wantTotal)
+			}
+			if len(env.Data) == 0 || env.Data[0].ID != tc.wantID {
+				t.Fatalf("first order = %+v, want ID %s", env.Data, tc.wantID)
+			}
+		})
+	}
+}
+
+func TestIllegalTransitionMessageNamesBothStates(t *testing.T) {
+	_, h := newTestApp(t)
+	dawitTok, _ := loginAs(t, h, "0933445566")
+
+	// o-demo-2 is in "preparing"; courier trying to move preparing -> delivered (skipping on_the_way) must 422.
+	rr := doJSON(t, h, http.MethodPatch, "/v1/orders/o-demo-2", dawitTok, map[string]string{
+		"status": "delivered",
+	})
+	if rr.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rr.Code)
+	}
+	var env struct {
+		Error struct {
+			Fields map[string]string `json:"fields"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(rr.Body.Bytes(), &env)
+	msg := env.Error.Fields["status"]
+	if !strings.Contains(msg, "preparing") || !strings.Contains(msg, "delivered") {
+		t.Fatalf("error.fields.status = %q, expected both 'preparing' and 'delivered'", msg)
+	}
 }

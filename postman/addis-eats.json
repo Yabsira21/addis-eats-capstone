@@ -20,7 +20,22 @@
       "request": { "method": "GET", "url": "{{base_url}}/v1/healthcheck" }
     },
     {
-      "name": "Login Customer",
+      "name": "Metrics",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('has requests_total', () => pm.expect(pm.response.json().data).to.have.property('requests_total'));"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{base_url}}/v1/metrics" }
+    },
+    {
+      "name": "Login Customer (Almaz)",
       "event": [
         {
           "listen": "test",
@@ -42,28 +57,108 @@
       }
     },
     {
-      "name": "List Dishes",
+      "name": "Login Restaurant (Kategna)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
               "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.environment.set('restaurant_token', pm.response.json().data.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"phone\":\"0944556677\",\"password\":\"{{demo_password}}\"}" },
+        "url": "{{base_url}}/v1/auth/login"
+      }
+    },
+    {
+      "name": "Login Courier (Dawit)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.environment.set('courier_token', pm.response.json().data.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"phone\":\"0933445566\",\"password\":\"{{demo_password}}\"}" },
+        "url": "{{base_url}}/v1/auth/login"
+      }
+    },
+    {
+      "name": "List Dishes (Fasting Filter)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('has meta', () => pm.expect(pm.response.json()).to.have.property('meta'));",
               "pm.test('under 50ms', () => pm.expect(pm.response.responseTime).to.be.below(50));"
             ]
           }
         }
       ],
-      "request": { "method": "GET", "url": "{{base_url}}/v1/dishes" }
+      "request": { "method": "GET", "url": "{{base_url}}/v1/dishes?fasting=true" }
     },
     {
-      "name": "Place Order",
+      "name": "Get Single Dish",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('has price_santim', () => pm.expect(pm.response.json().data).to.have.property('price_santim'));"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{base_url}}/v1/dishes/{{dish_id}}" }
+    },
+    {
+      "name": "Create Dish (Restaurant)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
               "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('has Location header', () => pm.response.to.have.header('Location'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{restaurant_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Chechebsa\",\"price_santim\":15000,\"is_fasting\":false}" },
+        "url": "{{base_url}}/v1/dishes"
+      }
+    },
+    {
+      "name": "Place Order (Customer)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('server computed total', () => pm.expect(pm.response.json().data.total_santim).to.be.above(0));",
               "pm.environment.set('order_id', pm.response.json().data.id);"
             ]
           }
@@ -77,6 +172,89 @@
         ],
         "body": { "mode": "raw", "raw": "{\"area\":\"Bole\",\"items\":[{\"dish_id\":\"{{dish_id}}\",\"quantity\":2}]}" },
         "url": "{{base_url}}/v1/orders"
+      }
+    },
+    {
+      "name": "List Orders (Customer Scope)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('meta.total >= 1', () => pm.expect(pm.response.json().meta.total).to.be.at.least(1));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }],
+        "url": "{{base_url}}/v1/orders"
+      }
+    },
+    {
+      "name": "List Orders (Restaurant Scope)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('meta.total >= 2', () => pm.expect(pm.response.json().meta.total).to.be.at.least(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{restaurant_token}}" }],
+        "url": "{{base_url}}/v1/orders"
+      }
+    },
+    {
+      "name": "List Orders (Courier Scope)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('meta.total >= 1', () => pm.expect(pm.response.json().meta.total).to.be.at.least(1));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{courier_token}}" }],
+        "url": "{{base_url}}/v1/orders"
+      }
+    },
+    {
+      "name": "Illegal Transition -> 422",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('illegal transition is 422', () => {",
+              "  pm.response.to.have.status(422);",
+              "  const b = pm.response.json();",
+              "  pm.expect(b.error.fields).to.have.property('status');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"delivered\"}" },
+        "url": "{{base_url}}/v1/orders/{{order_id}}"
       }
     },
     {
